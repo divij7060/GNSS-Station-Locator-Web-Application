@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GNSS Station Locator — International Explorer</title>
+  <meta
+    name="description"
+    content="Explore 23,000+ GNSS stations worldwide from the Nevada Geodetic Laboratory. Interactive map, station metadata, and network analytics."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" role="img" aria-label="GNSS logo">
+          <circle cx="32" cy="32" r="7" fill="currentColor"></circle>
+          <circle cx="32" cy="32" r="18" fill="none" stroke="currentColor" stroke-width="4" opacity="0.5"></circle>
+          <path d="M32 4v10M32 50v10M4 32h10M50 32h10" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>GNSS Station Locator</h1>
+        <p class="brand-sub">International GNSS Network Explorer</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="themeToggle" class="icon-btn" aria-label="Switch theme">🌙</button>
+      <button id="mobilePanelToggle" class="icon-btn mobile-only" aria-label="Open station panel">☰</button>
+    </div>
+  </header>
+
+  <main id="main" class="layout">
+    <section class="hero-card" id="heroSection">
+      <div class="hero-content">
+        <p class="hero-kicker">
+          <span class="pulse-dot"></span>
+          Live global network
+        </p>
+        <h2>
+          Tracking Earth's movements through
+          <span class="gradient-text">satellite precision</span>
+        </h2>
+        <p class="hero-copy">
+          Across every continent, a network of GNSS stations silently records Earth's tectonic shifts,
+          crustal movements, and atmospheric conditions. Explore all stations sourced from the Nevada
+          Geodetic Laboratory.
+        </p>
+      </div>
+
+      <div class="hero-stats" id="heroStats">
+        <article class="stat-card stat-total">
+          <span class="stat-label">Stations worldwide</span>
+          <strong class="stat-value" id="totalStations">—</strong>
+        </article>
+
+        <article class="stat-card stat-active">
+          <span class="stat-label">Currently active</span>
+          <strong class="stat-value" id="activeStations">—</strong>
+          <span class="stat-badge badge-active">Recording</span>
+        </article>
+
+        <article class="stat-card stat-archived">
+          <span class="stat-label">Archived</span>
+          <strong class="stat-value" id="archivedStations">—</strong>
+          <span class="stat-badge badge-archived">Completed</span>
+        </article>
+
+        <article class="stat-card stat-custom">
+          <span class="stat-label">Custom entries</span>
+          <strong class="stat-value" id="customStations">—</strong>
+        </article>
+      </div>
+    </section>
+
+    <section class="continent-strip" id="continentStrip">
+      <div class="section-head">
+        <div>
+          <h3>Global distribution</h3>
+          <p>Click any continent to explore its stations on the map</p>
+        </div>
+      </div>
+      <div class="continent-cards" id="continentCards"></div>
+    </section>
+
+    <section class="country-search-bar">
+      <div class="country-search-inner">
+        <div class="country-search-icon" aria-hidden="true">⌖</div>
+
+        <div class="country-search-field">
+          <label for="countrySearch" class="sr-only">Search by country</label>
+          <input
+            type="text"
+            id="countrySearch"
+            list="countrySuggestions"
+            placeholder="Search country… e.g. Japan, Germany, Brazil"
+            autocomplete="off"
+          />
+          <datalist id="countrySuggestions"></datalist>
+          <p id="countrySearchError" class="country-error" style="display:none"></p>
+        </div>
+
+        <button id="countrySearchBtn" class="btn btn-primary" aria-label="Go to country">
+          <span>Explore</span>
+          <span class="btn-arrow">→</span>
+        </button>
+
+        <button
+          id="resetViewBtn"
+          class="btn btn-secondary"
+          aria-label="Reset to India view"
+          title="Reset to India"
+        >
+          India
+        </button>
+      </div>
+
+      <div class="filter-status-row">
+        <span id="activeFilterBadge" class="filter-badge">India</span>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <label class="search-box">
+        <span class="sr-only">Search stations</span>
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Search station ID, network, continent..."
+        />
+      </label>
+
+      <select id="sourceFilter">
+        <option value="">All sources</option>
+        <option value="UNR">Imported only</option>
+        <option value="ADMIN">Custom only</option>
+      </select>
+
+      <button id="reloadBtn" class="btn btn-secondary">⟳ Reload</button>
+    </section>
+
+    <section class="content-grid">
+      <div class="map-col">
+        <div class="map-fullscreen-wrap">
+          <div class="map-fullscreen-head">
+            <div>
+              <h3>Station map</h3>
+              <p>Hover for details · Click to inspect</p>
+            </div>
+
+            <div class="map-head-right">
+              <span class="map-badge" id="mapBadge">Loading…</span>
+              <div class="map-legend">
+                <span class="legend-item"><span class="legend-dot legend-active"></span>Active</span>
+                <span class="legend-item"><span class="legend-dot legend-archived"></span>Archived</span>
+                <span class="legend-item"><span class="legend-dot legend-custom"></span>Custom</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="map"></div>
+        </div>
+      </div>
+
+      <aside class="side-panel" id="sidePanel">
+        <div class="panel-row">
+          <div class="panel-card detail-card">
+            <div class="section-head">
+              <div>
+                <h3>Station details</h3>
+                <p>Select a marker</p>
+              </div>
+            </div>
+
+            <div id="stationDetails" class="details-empty details-scroll">
+              <div class="empty-state">
+                <div class="empty-icon">📡</div>
+                <p>Click any station marker on the map to view full details.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card chart-card chart-compact">
+            <div class="section-head">
+              <div>
+                <h3>Network snapshot</h3>
+                <p>Status overview</p>
+              </div>
+            </div>
+            <canvas id="sourceChart"></canvas>
+          </div>
+        </div>
+
+        <div class="panel-card chart-card" id="heightChartCard">
+          <div class="section-head">
+            <div>
+              <h3>Elevation distribution</h3>
+              <p>Stations by altitude band</p>
+            </div>
+          </div>
+          <canvas id="heightChart"></canvas>
+        </div>
+
+        <div class="panel-card admin-card">
+          <details class="admin-toggle">
+            <summary class="admin-summary">
+              <h3>Add new station</h3>
+            </summary>
+
+            <form id="stationForm" class="station-form">
+              <div class="form-grid">
+                <label><span>Station ID</span><input name="id" required maxlength="12" placeholder="IITK1" /></label>
+                <label><span>Name</span><input name="name" placeholder="IIT Kanpur GNSS" /></label>
+                <label><span>Latitude</span><input name="latitude" type="number" step="any" required placeholder="26.5123" /></label>
+                <label><span>Longitude</span><input name="longitude" type="number" step="any" required placeholder="80.2329" /></label>
+                <label><span>Height (m)</span><input name="ellipsoidalHeight" type="number" step="any" placeholder="124.3" /></label>
+                <label><span>Solutions</span><input name="solutionCount" type="number" step="1" placeholder="100" /></label>
+                <label><span>Begin date</span><input name="beginDate" type="date" /></label>
+                <label><span>End date</span><input name="endDate" type="date" /></label>
+                <label><span>Status</span><input name="status" placeholder="Operational" /></label>
+                <label><span>Network</span><input name="network" placeholder="Campus GNSS Network" /></label>
+                <label class="full"><span>Station page URL</span><input name="stationPage" type="url" placeholder="https://example.com/station" /></label>
+                <label class="full"><span>Description</span><textarea name="description" rows="2" placeholder="Short description of the station"></textarea></label>
+              </div>
+
+              <button type="submit" class="btn btn-primary">Add station</button>
+              <p id="formMessage" class="form-message" aria-live="polite"></p>
+            </form>
+          </details>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      Data sourced from
+      <a href="https://geodesy.unr.edu/" target="_blank" rel="noopener noreferrer">Nevada Geodetic Laboratory</a>
+      · Built for GNSS research and exploration
+    </p>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
